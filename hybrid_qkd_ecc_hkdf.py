@@ -1,29 +1,5 @@
 #!/usr/bin/env python3
-"""
-Option A: Central KMS / healthcare-institution hybrid QKD-ECDH-HKDF experiment.
 
-Architecture:
-  - A trusted KMS and a healthcare institution share one 256-bit BB84-derived
-    QKD master secret (loaded from qkd_master_secret.hex).
-  - For each stakeholder, the institution and stakeholder perform a separate
-    P-256 ECDH agreement, producing K_ECC_i.
-  - The KMS derives a stakeholder-specific QKD contribution:
-        K_QKD_i = HKDF(K_QKD_master, ..., info="QKD-contribution|stakeholder_i")
-  - The KMS/institution securely delivers K_QKD_i by wrapping it with AES-256-GCM.
-    The wrapping key is independently derived from K_ECC_i using HKDF and a
-    distinct context label.
-  - The stakeholder unwraps K_QKD_i and derives:
-        IKM_i = K_QKD_i || K_ECC_i
-        K_session_i = HKDF-SHA256(IKM_i, ..., info_i)
-
-This is a prototype experiment. It does not implement certificate/signature
-authentication, revocation, key confirmation, network transport, QKD link
-protocol details, blockchain/IPFS, or EHR transactions. Those are outside
-the measured scope and must be specified separately for a deployable protocol.
-
-The script never prints or stores the secret values. It stores timing and
-validation metadata in results/hybrid_qkd_ecc_hkdf_optionA.csv.
-"""
 
 import argparse
 import csv
@@ -81,11 +57,7 @@ def load_qkd_master_secret(path: Path) -> bytes:
 
 
 def ecdh_pair() -> tuple[bytes, bytes, float]:
-    """Simulate one authenticated-in-principle endpoint pair's ECDH calculation.
-
-    Authentication itself (certificates/signatures/trust validation) is not
-    implemented or included in this timing.
-    """
+   
     start = time.perf_counter()
 
     institution_private = ec.generate_private_key(CURVE)
@@ -114,7 +86,7 @@ def run_one_stakeholder(
     stakeholder_id: int,
     run_id: str,
 ) -> dict:
-    """Execute one stakeholder's ECDH, QKD-contribution delivery and key derivation."""
+   
     sid = f"stakeholder-{stakeholder_id}".encode("utf-8")
     transcript_context = (
         b"EHR-HYBRID-v1|KMS|healthcare-institution|"
@@ -123,11 +95,10 @@ def run_one_stakeholder(
         + run_id.encode("ascii")
     )
 
-    # 1. Stakeholder-specific ECDH shared secret.
+  
     institution_ecc_secret, stakeholder_ecc_secret, ecdh_ms = ecdh_pair()
 
-    # 2. KMS/institution derives a stakeholder-specific QKD contribution
-    # from the single QKD master secret.
+  
     qkd_contribution_salt = os.urandom(32)
     qkd_contribution_start = time.perf_counter()
     qkd_contribution = hkdf_sha256(
@@ -139,7 +110,7 @@ def run_one_stakeholder(
         time.perf_counter() - qkd_contribution_start
     ) * 1000.0
 
-    # 3. Each endpoint independently derives the QKD-contribution wrapping key
+   
     # from its own ECDH result, using a separate HKDF context label.
     wrap_salt = os.urandom(32)
     wrap_info = b"EHR-QKD-CONTRIBUTION-WRAP-v1|" + transcript_context
@@ -160,7 +131,7 @@ def run_one_stakeholder(
             f"Stakeholder {stakeholder_id}: wrapping keys do not match."
         )
 
-    # 4. Institution wraps the stakeholder-specific QKD contribution.
+ 
     nonce = os.urandom(12)
     aad = transcript_context + qkd_contribution_salt + wrap_salt
 
@@ -170,7 +141,7 @@ def run_one_stakeholder(
     )
     wrapped_ms = (time.perf_counter() - wrap_start) * 1000.0
 
-    # 5. Stakeholder independently unwraps it with its ECDH-derived key.
+ 
     unwrap_start = time.perf_counter()
     recovered_qkd_contribution = AESGCM(stakeholder_wrap_key).decrypt(
         nonce, ciphertext, aad
@@ -182,7 +153,7 @@ def run_one_stakeholder(
             f"Stakeholder {stakeholder_id}: QKD contribution delivery failed."
         )
 
-    # 6. Both endpoints can now derive the same hybrid session key.
+   
     institution_hybrid_ikm = qkd_contribution + institution_ecc_secret
     stakeholder_hybrid_ikm = recovered_qkd_contribution + stakeholder_ecc_secret
     session_salt = os.urandom(32)
