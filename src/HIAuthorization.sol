@@ -4,11 +4,7 @@ pragma solidity ^0.8.4;
 import "@openzeppelin/contracts/access/Ownable.sol";
 import "@openzeppelin/contracts/utils/cryptography/ECDSA.sol";
 
-/**
- * On-chain authorization/audit only.
- * No QKD secret, AES key, private key, or decryptable token is handled here.
- * Compatible with OpenZeppelin Contracts 4.9.6.
- */
+
 contract HIAuthorization is Ownable {
     using ECDSA for bytes32;
 
