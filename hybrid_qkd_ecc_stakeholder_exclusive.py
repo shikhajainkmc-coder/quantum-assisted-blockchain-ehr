@@ -1,13 +1,5 @@
 #!/usr/bin/env python3
-"""Revised Option A prototype: stakeholder-exclusive hybrid session keys.
 
-Uses a BB84-derived 256-bit institutional QKD master; per-session ephemeral
-P-256 ECDH; Ed25519 signatures as a local authentication demonstration;
-AES-256-GCM to deliver each stakeholder's QKD-derived contribution; and a
-fresh stakeholder-only 256-bit secret in final HKDF session-key derivation.
-No HMAC is used. No secret is sent to a smart contract. All cryptography is
-modeled off-chain. This is a prototype, not a production protocol or proof.
-"""
 import argparse, csv, os, time, uuid
 from pathlib import Path
 from cryptography.hazmat.primitives import hashes, serialization
@@ -41,7 +33,7 @@ def run_one(master, stakeholder_id, run_id):
     session_id=uuid.uuid4().hex.encode()
     context=b"EHR-HYBRID-OPTION-A-v2|"+run_id.encode()+b"|"+sid+b"|"+session_id
 
-    # Demo identity keys stand in for certificates/trusted signing credentials.
+ 
     inst_sign=ed25519.Ed25519PrivateKey.generate()
     user_sign=ed25519.Ed25519PrivateKey.generate()
     t=time.perf_counter()
@@ -78,19 +70,17 @@ def run_one(master, stakeholder_id, run_id):
     unwrap_ms=(time.perf_counter()-t)*1000
     if recovered!=q_contrib: raise RuntimeError("QKD contribution delivery failed")
 
-    # Fresh user-only secret: generated locally, never transmitted to institution.
+
     user_only=os.urandom(KEY_BYTES)
     s_salt=os.urandom(32); s_info=b"EHR-SESSION-KEY-v2|"+context
     t=time.perf_counter()
     user_session=hkdf(recovered+user_ecdh+user_only,s_salt,s_info)
     session_kdf_ms=(time.perf_counter()-t)*1000
 
-    # Demonstrate that the institution's known inputs alone do not reproduce it.
-    # This is a functional illustration, not a formal security proof.
     institution_candidate=hkdf(q_contrib+inst_ecdh,s_salt,s_info)
     institution_candidate_differs=(institution_candidate!=user_session)
 
-    # AEAD test and explicit receiver-side duplicate request-ID rejection.
+
     request_id=uuid.uuid4().hex.encode(); seq=(1).to_bytes(8,"big")
     timestamp=str(int(time.time())).encode(); ehr_id=f"ehr-{stakeholder_id}".encode()
     aad=b"|".join([sid,ehr_id,b"READ",request_id,seq,timestamp,session_id])
