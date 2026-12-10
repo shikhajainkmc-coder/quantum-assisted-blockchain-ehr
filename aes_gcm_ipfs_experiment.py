@@ -22,7 +22,7 @@ CSV_FILE = RESULTS_DIR / "aes_gcm_ipfs_experiment.csv"
 
 AAD = b"EHR|Institution=HI_001|Version=1"
 
-# Synthetic EHR record only. Do not use real patient data.
+# Synthetic EHR record only. 
 ehr_record = {
     "patient_id": "SYNTHETIC_PATIENT_001",
     "record_type": "Electronic Health Record",
@@ -36,9 +36,6 @@ ehr_record = {
 plaintext = json.dumps(ehr_record, sort_keys=True).encode("utf-8")
 
 
-# --------------------------------------------------
-# 2. Generate AES-256 key and encrypt the EHR
-# --------------------------------------------------
 
 aes_key = AESGCM.generate_key(bit_length=256)
 aesgcm = AESGCM(aes_key)
@@ -53,9 +50,7 @@ encryption_time_ms = (time.perf_counter() - start) * 1000
 print("\nAES-256-GCM encryption completed.")
 
 
-# --------------------------------------------------
-# 3. Prepare encrypted envelope for IPFS
-# --------------------------------------------------
+
 
 envelope = {
     "version": 1,
@@ -74,9 +69,6 @@ print("Plaintext size:", len(plaintext), "bytes")
 print("Encrypted envelope size:", len(envelope_bytes), "bytes")
 
 
-# --------------------------------------------------
-# 4. Upload encrypted envelope to IPFS
-# --------------------------------------------------
 
 upload_start = time.perf_counter()
 
@@ -105,9 +97,7 @@ print("CID:", cid)
 print("Upload time:", round(upload_time_ms, 4), "ms")
 
 
-# --------------------------------------------------
-# 5. Retrieve encrypted envelope from IPFS
-# --------------------------------------------------
+
 
 retrieve_start = time.perf_counter()
 
@@ -126,9 +116,7 @@ print("\nEncrypted EHR retrieved from IPFS.")
 print("Retrieval time:", round(retrieval_time_ms, 4), "ms")
 
 
-# --------------------------------------------------
-# 6. Decrypt retrieved data
-# --------------------------------------------------
+
 
 retrieved_envelope = json.loads(retrieved_bytes.decode("utf-8"))
 
@@ -150,10 +138,6 @@ decryption_time_ms = (time.perf_counter() - decrypt_start) * 1000
 
 print("\nAES-256-GCM decryption completed.")
 
-
-# --------------------------------------------------
-# 7. Verify recovered EHR
-# --------------------------------------------------
 
 recovered_record = json.loads(decrypted_plaintext.decode("utf-8"))
 
