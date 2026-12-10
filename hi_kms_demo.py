@@ -1,10 +1,4 @@
-"""
-HI-KMS prototype:
-- QKD block stays inside HI-KMS.
-- Fresh P-256 ECDH derives an endpoint wrapping key.
-- KMS wraps a session DEK for the endpoint using AES-256-GCM.
-This is illustrative software, not a production KMS.
-"""
+
 import os
 from dataclasses import dataclass
 from cryptography.hazmat.primitives import hashes, serialization
