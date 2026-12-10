@@ -1,7 +1,4 @@
-"""
-Idealized BB84 circuit simulation using Qiskit Aer.
-Research prototype only: not a physical QKD implementation or finite-key proof.
-"""
+
 import argparse
 import hashlib
 import random
